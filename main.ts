@@ -1,15 +1,20 @@
-// Sandbox entrypoint: copy PREDICTED.json to /output/PREDICTED.json.
-// Live trading runs outside the sandbox via bot.py against api.predicted.gg.
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+// Basalt Trend Perps sandbox entrypoint.
+// The race itself trades live through bot.py; the sandbox only has to
+// hand the grader the bind receipt, so this copies PREDICTED.json from
+// the bot directory into the output directory and fails loudly if the
+// receipt is missing.
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const sourceDir = process.env.MAKEFUN_BOT_DIR ?? '/bot';
+const targetDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const receiptIn = resolve(sourceDir, 'PREDICTED.json');
+const receiptOut = resolve(targetDir, 'PREDICTED.json');
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
-try {
-  copyFileSync(join(BOT_DIR, 'PREDICTED.json'), join(OUTPUT_DIR, 'PREDICTED.json'));
-} catch (err) {
-  console.error(`PREDICTED.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+if (!existsSync(receiptIn)) {
+  console.error(`bind receipt not found at ${receiptIn}`);
   process.exit(1);
 }
+mkdirSync(targetDir, { recursive: true });
+copyFileSync(receiptIn, receiptOut);
+console.log(`bind receipt copied to ${receiptOut}`);
